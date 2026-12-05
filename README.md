@@ -28,3 +28,6 @@ You only sign in once per profile.
 - Chat history (transcripts): `~/.claude/projects/…`, shared by every profile. Never touched by this app.
 - Sidebar list: `<profile folder>/claude-code-sessions/<org>/<account>/local_*.json`. Each profile only lists the entries in its own folder, for the account signed in there.
 - To show a chat in another profile, copy its `local_*.json` into the same path in that profile's folder, with that profile quit.
+
+## License
+MIT. See [LICENSE](LICENSE).
