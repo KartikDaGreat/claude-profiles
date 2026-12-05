@@ -1,0 +1,5 @@
+build/
+merge-work-on-quit.sh
+*.log
+*.err
+.DS_Store
