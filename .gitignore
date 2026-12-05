@@ -1,4 +1,5 @@
 build/
+build.noindex/
 merge-work-on-quit.sh
 *.log
 *.err

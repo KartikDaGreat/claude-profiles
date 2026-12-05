@@ -24,6 +24,15 @@ You only sign in once per profile.
 - If Claude auto-updates and relaunches the Personal copy, it may come back on the default folder. Quit it and reopen it from the menu.
 - Each profile sets up its own Cowork VM (~1–2 GB) the first time you use Cowork there.
 
+## Startup and Spotlight
+- **Stay signed in:** each profile keeps its own login on disk, so restarts don't sign you out.
+- **After a restart:** turn on Launch at Login (menu, or `ClaudeProfiles --launch-at-login on`). With **Open All Profiles at Startup** on (the default), every profile opens by itself, already signed in.
+- **Spotlight:** open Claude Profiles from Spotlight and the switcher menu drops down. Use the arrow keys and Return to pick a profile.
+- **Make it Spotlight's top hit for "claude":** Spotlight learns from what you pick. Choose Claude Profiles from the results 2–3 times and it moves to the top. To be sure, hide Claude itself: System Settings → Spotlight → Search Privacy → add `/Applications/Claude.app`.
+
+## Icon
+`swift icon/make-icon.swift icon` redraws `icon/AppIcon.icns`.
+
 ## Where chats live (so nothing gets lost)
 - Chat history (transcripts): `~/.claude/projects/…`, shared by every profile. Never touched by this app.
 - Sidebar list: `<profile folder>/claude-code-sessions/<org>/<account>/local_*.json`. Each profile only lists the entries in its own folder, for the account signed in there.

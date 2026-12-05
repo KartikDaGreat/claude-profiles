@@ -222,7 +222,46 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self.openProfile(self.profiles[i])
         }
         registerHotKeys(count: profiles.count)
+
+        // Started at login (or right after boot): bring every profile up, already signed in.
+        // Started by hand (Spotlight, Finder): show the switcher menu.
+        let ev = NSAppleEventManager.shared().currentAppleEvent
+        let asLoginItem = ev?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
+        let atStartup = asLoginItem || ProcessInfo.processInfo.systemUptime < 300
+        if atStartup {
+            if openAllAtStartup { launchMissingProfiles() }
+        } else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { self.showMenu() }
+        }
     }
+
+    /// Opening the app again (e.g. from Spotlight) while it runs: show the switcher menu.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showMenu()
+        return false
+    }
+
+    func showMenu() {
+        NSApp.activate()
+        statusItem.button?.performClick(nil)
+    }
+
+    var openAllAtStartup: Bool {
+        get { UserDefaults.standard.object(forKey: "openAllAtStartup") as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: "openAllAtStartup") }
+    }
+
+    /// Launch profiles that aren't running yet, staggered, without refocusing ones that are.
+    func launchMissingProfiles() {
+        let missing = profiles.filter { instance(for: $0) == nil }
+        for (i, p) in missing.enumerated() {
+            DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 2) {
+                if instance(for: p) == nil { self.openProfile(p) }
+            }
+        }
+    }
+
+    @objc func toggleOpenAllAtStartup() { openAllAtStartup.toggle() }
 
     // Rebuild every time the menu opens so running state is fresh.
     func menuNeedsUpdate(_ menu: NSMenu) {
@@ -262,6 +301,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let login = makeItem("Launch at Login", #selector(toggleLogin))
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         menu.addItem(login)
+        let startup = makeItem("Open All Profiles at Startup", #selector(toggleOpenAllAtStartup))
+        startup.state = openAllAtStartup ? .on : .off
+        menu.addItem(startup)
         menu.addItem(.separator())
         menu.addItem(makeItem("Quit Claude Profiles", #selector(quitSelf)))
     }
@@ -392,6 +434,20 @@ if let i = args.firstIndex(of: "--open"), i + 1 < args.count {
         exit(0)
     }
     RunLoop.main.run()
+}
+
+if let i = args.firstIndex(of: "--launch-at-login") {
+    let mode = i + 1 < args.count ? args[i + 1] : "status"
+    do {
+        if mode == "on" { try SMAppService.mainApp.register() }
+        if mode == "off" { try SMAppService.mainApp.unregister() }
+    } catch {
+        FileHandle.standardError.write("\(error.localizedDescription)\n".data(using: .utf8)!)
+        exit(1)
+    }
+    let s = SMAppService.mainApp.status
+    print("launch at login: \(s == .enabled ? "on" : s == .requiresApproval ? "needs approval in System Settings › Login Items" : "off")")
+    exit(0)
 }
 
 let app = NSApplication.shared
