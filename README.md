@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="icon/AppIcon-1024.png" alt="Claude Profiles app icon" width="160">
+</p>
+
 # Claude Profiles
 
 Menu bar app that runs one Claude Desktop per account, side by side. Each profile has its own data folder (`--user-data-dir`), so each stays signed in. Nothing is signed out, swapped or copied.
