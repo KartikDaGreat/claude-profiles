@@ -10,6 +10,7 @@ Menu bar app that runs one Claude Desktop per account, side by side. Each profil
 - Menu bar icon (two people) → click a profile to open it, or bring it forward if it's already open. A check mark means it's running.
 - Hotkeys: ⌃⌥⌘1 = Work, ⌃⌥⌘2 = Personal (by order in profiles.json).
 - Manage → Edit Profiles… opens `~/Library/Application Support/ClaudeProfiles/profiles.json`. `dataDir` left out = Claude's normal folder.
+- Optional `chromeProfile` (for example `"Profile 2"`, the last part of Profile Path in `chrome://version`): when Claude Profiles starts that Claude copy, it also opens a window in that Chrome profile, so Claude in Chrome has its own signed-in browser for each account. Manage → profile → Open Chrome Profile reopens it.
 - CLI (for Raycast, scripts): `"~/Applications/Claude Profiles.app/Contents/MacOS/ClaudeProfiles" --open Personal` or `--list`.
 
 ## First-time sign-in for a new profile

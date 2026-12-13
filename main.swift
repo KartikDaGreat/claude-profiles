@@ -15,6 +15,9 @@ struct Profile: Codable {
     var name: String
     /// nil = Claude's normal data folder (the copy you get from the Dock).
     var dataDir: String?
+    /// Optional Chrome profile folder (e.g. "Profile 2", see chrome://version → Profile Path)
+    /// opened alongside this Claude copy, so Claude in Chrome has its own signed-in browser.
+    var chromeProfile: String?
 
     /// Key used to match a running instance: nil means the default folder.
     var key: String? {
@@ -39,8 +42,8 @@ enum ProfileStore {
             return profiles
         }
         let defaults = [
-            Profile(name: "Work", dataDir: nil),
-            Profile(name: "Personal", dataDir: "~/Library/Application Support/Claude-Personal"),
+            Profile(name: "Work", dataDir: nil, chromeProfile: nil),
+            Profile(name: "Personal", dataDir: "~/Library/Application Support/Claude-Personal", chromeProfile: nil),
         ]
         save(defaults)
         return defaults
@@ -150,7 +153,11 @@ enum Claude {
             cfg.arguments = ["--user-data-dir=\(dir)"]
         }
         NSWorkspace.shared.openApplication(at: url, configuration: cfg) { _, err in
-            DispatchQueue.main.async { completion?(err) }
+            DispatchQueue.main.async {
+                // A freshly started Claude copy also gets its Chrome window.
+                if err == nil { Chrome.open(p) }
+                completion?(err)
+            }
         }
     }
 
@@ -167,6 +174,18 @@ enum Claude {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: poll)
         }
         poll()
+    }
+}
+
+enum Chrome {
+    /// Open a window in the profile's Chrome profile (Chrome hands it to the running copy if there is one).
+    static func open(_ p: Profile) {
+        guard let dir = p.chromeProfile, !dir.isEmpty,
+              NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.google.Chrome") != nil else { return }
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+        task.arguments = ["-na", "Google Chrome", "--args", "--profile-directory=\(dir)"]
+        try? task.run()
     }
 }
 
@@ -285,6 +304,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let sub = NSMenu()
             sub.addItem(makeItem("Sign In (quits other Claude windows)…", #selector(signInFromMenu(_:)), tag: i))
             sub.addItem(makeItem("Finish Sign-In from Copied Link", #selector(finishSignInFromMenu(_:)), tag: i))
+            if let c = p.chromeProfile, !c.isEmpty {
+                sub.addItem(makeItem("Open Chrome Profile (\(c))", #selector(openChromeFromMenu(_:)), tag: i))
+            }
             sub.addItem(.separator())
             sub.addItem(makeItem("Quit \(p.name)", #selector(quitFromMenu(_:)), tag: i))
             sub.addItem(makeItem("Show Data Folder", #selector(revealFromMenu(_:)), tag: i))
@@ -327,6 +349,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 1.5) { self.openProfile(p) }
         }
     }
+
+    @objc func openChromeFromMenu(_ s: NSMenuItem) { Chrome.open(profiles[s.tag]) }
 
     @objc func quitFromMenu(_ s: NSMenuItem) { Claude.quit(profiles[s.tag]) }
 
